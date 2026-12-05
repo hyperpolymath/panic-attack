@@ -39,3 +39,5 @@ reason = "configuration and manifest export templates; the manifest subcommand o
 reason = "a single TLA+ specification; no umbrella toolchain in 0.1.x"
 [languages.ignore.shell]
 reason = "build and CI glue plus tests/verisimdb_e2e.sh; the shell scripts are exercised by e2e.yml and rust-ci.yml"
+[languages.ignore.julia]
+reason = "one operator script (scripts/blackbox_stress.jl) that drives repeated assail/assault runs for manual stress sessions; no umbrella toolchain in 0.1.x and it is not part of the shipped binary"
