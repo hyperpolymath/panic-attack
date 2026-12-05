@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MPL-2.0
+# Manifest for the proven umbrella gate (schema proven/manifest/v1).
+# Release 0.1.x of the umbrella enforces sweep 1 (unit, smoke, build, p2p) and
+# ships runners for rust, elixir, go, node, python, zig and shell only.
+schema = "proven/manifest/v1"
+
+# The Rust suite carries sweep 1: the library and integration tests plus
+# tests/proven_*.rs, mapped in .proven/coverage.tsv.
+
+# UT: the whole Rust suite, the same command as `just test`. Spelled out here
+# because the umbrella runner image has no `just`.
+[categories.unit.rust]
+command = "cargo test --locked"
+
+# SMK: the built binary starts, answers and exits cleanly.
+[categories.smoke.rust]
+command = "cargo test --locked --test proven_smoke"
+
+# P2P: property-based invariants (proptest).
+[categories.p2p.rust]
+command = "cargo test --locked --test property_tests"
+
+# BLD: binary artefact exists and the lockfile resolves offline.
+[categories.build.rust]
+command = "cargo test --locked --test proven_build"
+
+# Languages the umbrella has no runner for yet. Each is accounted for with a
+# reason, never dropped silently, and each reason goes when the umbrella ships
+# that toolchain.
+[languages.ignore.idris2]
+reason = "no umbrella toolchain in 0.1.x; src/abi is type-checked by the idris-abi job in proven-tests.yml"
+[languages.ignore.chapel]
+reason = "optional parallel layer; built and tested by chapel-ci.yml, no umbrella toolchain in 0.1.x"
+[languages.ignore.zig]
+reason = "two files; exercised through the Rust build and chapel-ci.yml until the umbrella's zig runner covers them"
+[languages.ignore.nickel]
+reason = "configuration and manifest export templates; the manifest subcommand output is asserted in tests/manifest_cli.rs"
+[languages.ignore.tla]
+reason = "a single TLA+ specification; no umbrella toolchain in 0.1.x"
+[languages.ignore.shell]
+reason = "build and CI glue plus tests/verisimdb_e2e.sh; the shell scripts are exercised by e2e.yml and rust-ci.yml"
