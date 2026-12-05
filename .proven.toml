@@ -32,7 +32,7 @@ reason = "no umbrella toolchain in 0.1.x; src/abi is type-checked by the idris-a
 [languages.ignore.chapel]
 reason = "optional parallel layer; built and tested by chapel-ci.yml, no umbrella toolchain in 0.1.x"
 [languages.ignore.zig]
-reason = "two files; exercised through the Rust build and chapel-ci.yml until the umbrella's zig runner covers them"
+reason = "two files under ffi/zig/ (FFI shim); no current CI job compiles them and Cargo.toml has no Zig build integration, so they are uncovered. Deferred: a zig build step is tracked for a later sweep, not claimed as covered"
 [languages.ignore.nickel]
 reason = "configuration and manifest export templates; the manifest subcommand output is asserted in tests/manifest_cli.rs"
 [languages.ignore.tla]
