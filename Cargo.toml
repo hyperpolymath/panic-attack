@@ -43,7 +43,7 @@ blake3 = { version = "1.8", features = ["mmap"] }
 sha2 = "0.11"
 hex = "0.4"
 getrandom = "0.4"
-walkdir = "2.5"
+walkdir = "3.0"
 same-file = "1.0"  # assail: refuse a KYAML copy that aliases the sealed JSON report
 # Configuration analysis always parses TOML, including offline/default builds.
 toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
