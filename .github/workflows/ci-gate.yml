@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MPL-2.0
+# CI gate: thin caller of the estate's interim gate, a reusable workflow in hyperpolymath/proven-cicd-and-workflows.
+# It emits the commit status `CI/gate`. Every rule about this file (triggers, the pin, the job ids, the lock entry,
+# gate-pr, the sweep, the API budget) is in docs/CI-GATE.adoc, "The caller". The job id stays `gate`; the pin is a full SHA.
+name: CI gate
+
+on:
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+  workflow_run: # zizmor: ignore[dangerous-triggers] the gate never checks out or runs pull request code
+    workflows: ["**", "!CI gate"]
+    types: [completed, in_progress]
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  gate:
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.name != 'CI gate' && (github.event.action != 'in_progress' || github.event.workflow_run.run_attempt > 1))) && (github.event_name != 'workflow_dispatch' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    permissions:
+      statuses: write
+      actions: read
+      contents: read
+      pull-requests: read
+      checks: read
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@797803afecb647d589d924a8b431d0186d06bb4d # cicd-suite ci-gate
+    with:
+      context: "CI/gate"
+
+  gate-pr:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      statuses: write
+      actions: read
+      contents: read
+      pull-requests: read
+      checks: read
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@797803afecb647d589d924a8b431d0186d06bb4d # cicd-suite ci-gate
+    with:
+      context: "CI/gate"
