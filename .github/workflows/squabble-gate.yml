@@ -78,9 +78,9 @@ jobs:
         with:
           toolchain: stable
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
-        with:
-          key: cicd-squabbler
+      # No rust-cache step: Swatinem/rust-cache is absent from this repo's
+      # selected-actions allowlist, so any workflow using it dies at
+      # startup_failure with zero jobs. Cache is an optimisation only.
 
       # Built from the pinned commit rather than `cargo install --git … --branch`
       # so the gate cannot change between the run that validated it and the run
