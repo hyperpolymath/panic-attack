@@ -5,15 +5,15 @@
 # Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
 #
 # Release workflow — triggered by version tags (v*).
-# Builds release binary for Linux x86_64, generates changelog via git-cliff,
-# creates a GitHub Release with the binary attached, and produces SLSA provenance.
+# Builds the Linux x86_64 binary and creates a GitHub Release with the binary,
+# a tarball and SHA256SUMS attached. SLSA provenance is not produced: its
+# reusable workflow cannot start under this repository's SHA-pinning policy.
 name: Release
 
 on:
   push:
     tags:
       - 'v*'
-    branches: [claude/release-can-start]  # TEMPORARY probe
 
 permissions:
   contents: read
@@ -25,8 +25,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-    outputs:
-      hashes: ${{ steps.hash.outputs.hashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -51,18 +49,11 @@ jobs:
           strip dist/panic-attack-linux-x86_64
           chmod +x dist/panic-attack-linux-x86_64
           # Create tarball
-          tar -czf dist/panic-attack-${GITHUB_REF_NAME}-linux-x86_64.tar.gz \
+          tar -czf "dist/panic-attack-${GITHUB_REF_NAME//\//-}-linux-x86_64.tar.gz" \
             -C dist panic-attack-linux-x86_64 \
             -C "${GITHUB_WORKSPACE}" LICENSE README.adoc ROADMAP.adoc SECURITY.adoc
           # Consumers pin the binary by this checksum.
           (cd dist && sha256sum panic-attack-linux-x86_64 panic-attack-*.tar.gz > SHA256SUMS)
-
-      - name: Generate artifact hashes
-        id: hash
-        run: |
-          cd dist
-          HASHES=$(sha256sum panic-attack-*.tar.gz | base64 -w0)
-          echo "hashes=$HASHES" >> "$GITHUB_OUTPUT"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -74,54 +65,9 @@ jobs:
             dist/SHA256SUMS
           retention-days: 5
 
-  changelog:
-    name: Generate Changelog
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    outputs:
-      changelog: ${{ steps.cliff.outputs.content }}
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Extract version from tag
-        id: version
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Install git-cliff
-        run: |
-          curl -sSfL https://github.com/orhun/git-cliff/releases/latest/download/git-cliff-$(uname -m)-unknown-linux-gnu.tar.gz \
-            | tar -xz --strip-components=1 -C /usr/local/bin/ git-cliff-*/git-cliff
-
-      - name: Generate changelog for this release
-        id: cliff
-        run: |
-          CHANGELOG=$(git cliff --latest --strip header)
-          {
-            echo "content<<CLIFF_EOF"
-            echo "$CHANGELOG"
-            echo "CLIFF_EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Update full CHANGELOG.md
-        run: |
-          git cliff --output CHANGELOG.md
-
-      - name: Upload updated CHANGELOG.md
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: changelog
-          path: CHANGELOG.md
-          retention-days: 5
-
   release:
-    if: github.ref_type == 'tag'  # TEMPORARY probe
     name: Create GitHub Release
-    needs: [build, changelog]
+    needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -138,7 +84,6 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BODY: ${{ needs.changelog.outputs.changelog }}
         run: |
           set -euo pipefail
           (cd artifacts && sha256sum --check SHA256SUMS)
@@ -146,7 +91,5 @@ jobs:
           case "$GITHUB_REF_NAME" in
             *-rc*|*-beta*|*-alpha*) flags+=(--prerelease) ;;
           esac
-          printf '%s\n' "$BODY" > notes.md
           gh release create "$GITHUB_REF_NAME" artifacts/* \
-            --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md "${flags[@]}"
-
+            --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${flags[@]}"
