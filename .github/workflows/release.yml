@@ -5,8 +5,9 @@
 # Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
 #
 # Release workflow — triggered by version tags (v*).
-# Builds release binary for Linux x86_64, generates changelog via git-cliff,
-# creates a GitHub Release with the binary attached, and produces SLSA provenance.
+# Builds the Linux x86_64 binary and creates a GitHub Release with the binary,
+# a tarball and SHA256SUMS attached. SLSA provenance is not produced: its
+# reusable workflow cannot start under this repository's SHA-pinning policy.
 name: Release
 
 on:
@@ -24,8 +25,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-    outputs:
-      hashes: ${{ steps.hash.outputs.hashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -33,9 +32,6 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31  # v1
         with:
           toolchain: stable
-
-      - name: Cache cargo registry
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
 
       - name: Run tests
         run: cargo test --verbose
@@ -53,71 +49,25 @@ jobs:
           strip dist/panic-attack-linux-x86_64
           chmod +x dist/panic-attack-linux-x86_64
           # Create tarball
-          tar -czf dist/panic-attack-${GITHUB_REF_NAME}-linux-x86_64.tar.gz \
+          tar -czf "dist/panic-attack-${GITHUB_REF_NAME//\//-}-linux-x86_64.tar.gz" \
             -C dist panic-attack-linux-x86_64 \
-            -C "${GITHUB_WORKSPACE}" LICENSE README.md ROADMAP.md SECURITY.md
-
-      - name: Generate artifact hashes
-        id: hash
-        run: |
-          cd dist
-          HASHES=$(sha256sum panic-attack-*.tar.gz | base64 -w0)
-          echo "hashes=$HASHES" >> "$GITHUB_OUTPUT"
+            -C "${GITHUB_WORKSPACE}" LICENSE README.adoc ROADMAP.adoc SECURITY.adoc
+          # Consumers pin the binary by this checksum.
+          (cd dist && sha256sum panic-attack-linux-x86_64 panic-attack-*.tar.gz > SHA256SUMS)
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-artifacts
-          path: dist/panic-attack-*.tar.gz
-          retention-days: 5
-
-  changelog:
-    name: Generate Changelog
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    outputs:
-      changelog: ${{ steps.cliff.outputs.content }}
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Extract version from tag
-        id: version
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Install git-cliff
-        run: |
-          curl -sSfL https://github.com/orhun/git-cliff/releases/latest/download/git-cliff-$(uname -m)-unknown-linux-gnu.tar.gz \
-            | tar -xz --strip-components=1 -C /usr/local/bin/ git-cliff-*/git-cliff
-
-      - name: Generate changelog for this release
-        id: cliff
-        run: |
-          CHANGELOG=$(git cliff --latest --strip header)
-          {
-            echo "content<<CLIFF_EOF"
-            echo "$CHANGELOG"
-            echo "CLIFF_EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Update full CHANGELOG.md
-        run: |
-          git cliff --output CHANGELOG.md
-
-      - name: Upload updated CHANGELOG.md
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: changelog
-          path: CHANGELOG.md
+          path: |
+            dist/panic-attack-linux-x86_64
+            dist/panic-attack-*.tar.gz
+            dist/SHA256SUMS
           retention-days: 5
 
   release:
     name: Create GitHub Release
-    needs: [build, changelog]
+    needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -132,24 +82,15 @@ jobs:
           path: artifacts/
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
-        with:
-          body: ${{ needs.changelog.outputs.changelog }}
-          draft: false
-          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
-          generate_release_notes: false
-          files: |
-            artifacts/*
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  provenance:
-    name: SLSA Provenance
-    needs: [build]
-    permissions:
-      actions: read
-      id-token: write
-      contents: write
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a # v2.1.0
-    with:
-      base64-subjects: ${{ needs.build.outputs.hashes }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          (cd artifacts && sha256sum --check SHA256SUMS)
+          flags=()
+          case "$GITHUB_REF_NAME" in
+            *-rc*|*-beta*|*-alpha*) flags+=(--prerelease) ;;
+            *) ;;  # a full release
+          esac
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
+            --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${flags[@]}"
