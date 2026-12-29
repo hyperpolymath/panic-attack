@@ -150,14 +150,3 @@ jobs:
           gh release create "$GITHUB_REF_NAME" artifacts/* \
             --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md "${flags[@]}"
 
-  provenance:
-    if: github.ref_type == 'tag'  # TEMPORARY probe
-    name: SLSA Provenance
-    needs: [build]
-    permissions:
-      actions: read
-      id-token: write
-      contents: write
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a # v2.1.0
-    with:
-      base64-subjects: ${{ needs.build.outputs.hashes }}
