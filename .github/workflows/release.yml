@@ -90,6 +90,7 @@ jobs:
           flags=()
           case "$GITHUB_REF_NAME" in
             *-rc*|*-beta*|*-alpha*) flags+=(--prerelease) ;;
+            *) ;;  # a full release
           esac
           gh release create "$GITHUB_REF_NAME" artifacts/* \
             --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${flags[@]}"
