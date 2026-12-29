@@ -13,6 +13,7 @@ on:
   push:
     tags:
       - 'v*'
+    branches: [claude/release-can-start]  # TEMPORARY probe
 
 permissions:
   contents: read
@@ -118,6 +119,7 @@ jobs:
           retention-days: 5
 
   release:
+    if: github.ref_type == 'tag'  # TEMPORARY probe
     name: Create GitHub Release
     needs: [build, changelog]
     runs-on: ubuntu-latest
@@ -149,6 +151,7 @@ jobs:
             --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md "${flags[@]}"
 
   provenance:
+    if: github.ref_type == 'tag'  # TEMPORARY probe
     name: SLSA Provenance
     needs: [build]
     permissions:
