@@ -14,7 +14,6 @@ on:
   push:
     tags:
       - 'v*'
-    branches: [claude/release-can-start]  # TEMPORARY probe
 
 permissions:
   contents: read
@@ -67,7 +66,6 @@ jobs:
           retention-days: 5
 
   release:
-    if: github.ref_type == 'tag'  # TEMPORARY probe
     name: Create GitHub Release
     needs: [build]
     runs-on: ubuntu-latest
