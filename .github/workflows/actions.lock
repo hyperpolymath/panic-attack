@@ -25,7 +25,8 @@ workflows:
         - 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
-    '.github/workflows/ci-gate.yml': []
+    '.github/workflows/ci-gate.yml':
+        - 'hyperpolymath/proven-cicd-and-workflows@f900e7d8f133d10b2b3e3a7d755d669b5d695094'
     '.github/workflows/ci-integrity.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
@@ -61,12 +62,16 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346'
         - 'actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9'
+    '.github/workflows/proven-lock-gate.yml':
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/proven-tests.yml':
         - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
         - 'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0'
+    '.github/workflows/proven.yml':
+        - 'hyperpolymath/proven-cicd-and-workflows@9009d1dbc49301d098aa3c921f685de4d2ee8e85'
     '.github/workflows/push-email-notify.yml':
         - 'hyperpolymath/smtp-notify-action@e384daf6167a7a7567642d6a62060106244d2413'
     '.github/workflows/recon.yml':
@@ -80,6 +85,7 @@ workflows:
         - 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
+        - 'slsa-framework/slsa-github-generator@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a'
         - 'softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60'
         - 'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0'
     '.github/workflows/rust-ci.yml':
@@ -97,7 +103,6 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
-        - 'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0'
     '.github/workflows/verify.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
@@ -133,6 +138,11 @@ dependencies:
         commit: 'sha1-9000827ccba6bdab643e8b6fd33ac0654aef8333'
         owner_id: 44036562
         repo_id: 192626254
+    'actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08':
+        ref: 'v4.6.0'
+        commit: 'sha1-65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08'
+        owner_id: 44036562
+        repo_id: 192625955
     'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f':
         ref: 'v7.0.0'
         commit: 'sha1-bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
@@ -195,6 +205,22 @@ dependencies:
         commit: 'sha1-0f8e8c99d88aeb3fbfd523f1ef2c6f762d10d64d'
         owner_id: 75048950
         repo_id: 623796603
+    'hyperpolymath/proven-cicd-and-workflows@9009d1dbc49301d098aa3c921f685de4d2ee8e85':
+        ref: '9009d1dbc49301d098aa3c921f685de4d2ee8e85'
+        commit: 'sha1-9009d1dbc49301d098aa3c921f685de4d2ee8e85'
+        owner_id: 6759885
+        repo_id: 1326697643
+        uses:
+            - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+            - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+            - 'erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124'
+            - 'goto-bus-stop/setup-zig@abea47f85e598557f500fa1fd2ab7464fcb39406'
+            - 'taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519'
+    'hyperpolymath/proven-cicd-and-workflows@f900e7d8f133d10b2b3e3a7d755d669b5d695094':
+        ref: 'f900e7d8f133d10b2b3e3a7d755d669b5d695094'
+        commit: 'sha1-f900e7d8f133d10b2b3e3a7d755d669b5d695094'
+        owner_id: 6759885
+        repo_id: 1326697643
     'hyperpolymath/smtp-notify-action@e384daf6167a7a7567642d6a62060106244d2413':
         ref: 'v0.5.1'
         commit: 'sha1-e384daf6167a7a7567642d6a62060106244d2413'
@@ -245,9 +271,22 @@ dependencies:
         commit: 'sha1-28959ce8df70de7be546dd1250a005dd32156697'
         owner_id: 18365890
         repo_id: 220359305
+    'slsa-framework/slsa-github-generator@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a':
+        ref: 'f7dd8c54c2067bafc12ca7a55595d5ee9b75204a'
+        commit: 'sha1-f7dd8c54c2067bafc12ca7a55595d5ee9b75204a'
+        owner_id: 80431187
+        repo_id: 475074978
+        uses:
+            - 'actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08'
+            - 'softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda'
     'softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60':
         ref: 'v3.0.5'
         commit: 'sha1-88b783939ccdbabad21b9a37510aed7fad5f2e60'
+        owner_id: 2242
+        repo_id: 204253808
+    'softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda':
+        ref: 'v2.2.1'
+        commit: 'sha1-c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda'
         owner_id: 2242
         repo_id: 204253808
     'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0':
@@ -255,6 +294,11 @@ dependencies:
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         owner_id: 580492
         repo_id: 298565987
+    'taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519':
+        ref: 'v2.90.5'
+        commit: 'sha1-ab49d3c64680143e184118bed66a46419fc15519'
+        owner_id: 43724913
+        repo_id: 442947557
     'webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555':
         ref: 'v0.10.0'
         commit: 'sha1-e83874834305fe9a4a2997156cb26c5de65a8555'
