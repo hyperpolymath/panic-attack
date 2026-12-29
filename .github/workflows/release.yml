@@ -34,9 +34,6 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Cache cargo registry
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
-
       - name: Run tests
         run: cargo test --verbose
 
@@ -55,7 +52,9 @@ jobs:
           # Create tarball
           tar -czf dist/panic-attack-${GITHUB_REF_NAME}-linux-x86_64.tar.gz \
             -C dist panic-attack-linux-x86_64 \
-            -C "${GITHUB_WORKSPACE}" LICENSE README.md ROADMAP.md SECURITY.md
+            -C "${GITHUB_WORKSPACE}" LICENSE README.adoc ROADMAP.adoc SECURITY.adoc
+          # Consumers pin the binary by this checksum.
+          (cd dist && sha256sum panic-attack-linux-x86_64 panic-attack-*.tar.gz > SHA256SUMS)
 
       - name: Generate artifact hashes
         id: hash
@@ -68,7 +67,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-artifacts
-          path: dist/panic-attack-*.tar.gz
+          path: |
+            dist/panic-attack-linux-x86_64
+            dist/panic-attack-*.tar.gz
+            dist/SHA256SUMS
           retention-days: 5
 
   changelog:
@@ -132,16 +134,19 @@ jobs:
           path: artifacts/
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
-        with:
-          body: ${{ needs.changelog.outputs.changelog }}
-          draft: false
-          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
-          generate_release_notes: false
-          files: |
-            artifacts/*
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BODY: ${{ needs.changelog.outputs.changelog }}
+        run: |
+          set -euo pipefail
+          (cd artifacts && sha256sum --check SHA256SUMS)
+          flags=()
+          case "$GITHUB_REF_NAME" in
+            *-rc*|*-beta*|*-alpha*) flags+=(--prerelease) ;;
+          esac
+          printf '%s\n' "$BODY" > notes.md
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md "${flags[@]}"
 
   provenance:
     name: SLSA Provenance
